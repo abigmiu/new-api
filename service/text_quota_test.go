@@ -423,6 +423,27 @@ func TestCalculateTextQuotaSummaryBillsOpenAICacheWriteTokens(t *testing.T) {
 		require.Equal(t, 1879, summary.Quota)
 	})
 
+	t.Run("12h writes use their own ratio", func(t *testing.T) {
+		relayInfo.PriceData.CacheCreation12hRatio = 2.5
+		usage := &dto.Usage{
+			PromptTokens: 12000,
+			PromptTokensDetails: dto.InputTokenDetails{
+				CachedTokens:     4000,
+				CacheWriteTokens: 7000,
+				CacheWriteTokensDetails: &dto.CacheWriteTokenDetails{
+					TTL30mTokens: 3000,
+					TTL12hTokens: 4000,
+				},
+			},
+		}
+
+		summary := calculateTextQuotaSummary(ctx, relayInfo, usage)
+
+		require.Equal(t, 4000, summary.CacheCreationTokens12h)
+		// (12000-4000-7000) + 4000*0.1 + 3000*1.25 + 4000*2.5 = 15150
+		require.Equal(t, 15150, summary.Quota)
+	})
+
 	t.Run("uncached remainder clamps to zero", func(t *testing.T) {
 		// Real OpenAI payload shape: cached_tokens + cache_write_tokens exceeds
 		// prompt_tokens because both are unadjusted prefix counts. The negative

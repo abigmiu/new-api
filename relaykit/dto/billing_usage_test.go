@@ -8,6 +8,22 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestCacheWrite12hTokensBoundedByTotal(t *testing.T) {
+	var usage Usage
+	require.NoError(t, kitutil.Unmarshal([]byte(`{"input_tokens":12000,"input_tokens_details":{"cached_tokens":4000,"cache_write_tokens":7000,"cache_write_tokens_details":{"ttl_30m_tokens":3000,"ttl_12h_tokens":4000}}}`), &usage))
+	require.NotNil(t, usage.InputTokensDetails)
+	assert.Equal(t, 7000, usage.InputTokensDetails.CacheCreationTokensTotal())
+	assert.Equal(t, 4000, usage.InputTokensDetails.CacheWrite12hTokens())
+
+	// Billing never takes more 12h writes than the reported write total.
+	assert.Equal(t, 7000, InputTokenDetails{CacheWriteTokens: 7000, CacheWriteTokensDetails: &CacheWriteTokenDetails{TTL12hTokens: 9000}}.CacheWrite12hTokens())
+	assert.Zero(t, InputTokenDetails{CacheWriteTokens: 7000, CacheWriteTokensDetails: &CacheWriteTokenDetails{TTL12hTokens: -1}}.CacheWrite12hTokens())
+
+	cloned := usage.InputTokensDetails.Clone()
+	cloned.CacheWriteTokensDetails.TTL12hTokens = 99
+	assert.Equal(t, 4000, usage.InputTokensDetails.CacheWriteTokensDetails.TTL12hTokens)
+}
+
 func TestNewGeminiChatBillingUsageRequiresTokenContent(t *testing.T) {
 	require.Nil(t, NewGeminiChatBillingUsage(nil))
 	require.Nil(t, NewGeminiChatBillingUsage(&GeminiUsageMetadata{}))
