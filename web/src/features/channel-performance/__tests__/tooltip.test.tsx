@@ -187,7 +187,10 @@ describe('channel performance tooltip', () => {
     assert.equal(container.textContent?.includes('Managed group 2'), true)
     assert.equal(container.textContent?.includes('Secondary'), true)
     assert.equal(container.textContent?.includes('Managed group 3'), false)
-    assert.equal(container.querySelector('[aria-label="Group"]'), null)
+    assert.equal(
+      container.querySelector('button[aria-label="Sort by Supplier"]'),
+      null
+    )
     await act(async () => bar.focus())
 
     const tooltip = document.body.querySelector('[data-slot="tooltip-content"]')

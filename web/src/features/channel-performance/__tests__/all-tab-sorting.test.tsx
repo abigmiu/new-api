@@ -158,25 +158,36 @@ async function unmount(mounted: Awaited<ReturnType<typeof mount>>) {
   mounted.container.remove()
 }
 
-// The group name lives in the first cell of a supplier table and in the
-// second cell of the "All" table, which prepends a supplier column.
-function renderedColumn(container: HTMLElement, index: number): string[] {
-  return [...container.querySelectorAll('tbody tr')].map(
-    (row) => row.children[index]?.textContent?.trim() ?? ''
-  )
+// Cards render the group name and, on the "All" tab, the supplier badge.
+function renderedGroups(container: HTMLElement): string[] {
+  return [
+    ...container.querySelectorAll('[data-slot="performance-group-name"]'),
+  ].map((element) => element.textContent?.trim() ?? '')
 }
 
-function sortedHeaderAttribute(container: HTMLElement): {
+function renderedSuppliers(container: HTMLElement): string[] {
+  return [
+    ...container.querySelectorAll('[data-slot="performance-supplier-name"]'),
+  ].map((element) => element.textContent?.trim() ?? '')
+}
+
+function renderedHealth(container: HTMLElement): string[] {
+  return [
+    ...container.querySelectorAll('[data-slot="performance-health"]'),
+  ].map((element) => element.textContent?.trim() ?? '')
+}
+
+function activeSortControl(container: HTMLElement): {
   label: string
-  ariaSort: string | null
+  direction: string | null
 } {
-  const header = container.querySelector(
-    'th[aria-sort="ascending"], th[aria-sort="descending"]'
+  const control = container.querySelector<HTMLButtonElement>(
+    'button[data-slot="performance-sort-control"][aria-pressed="true"]'
   )
-  assert.ok(header, 'no column is marked as sorted')
+  assert.ok(control, 'no sort control is marked active')
   return {
-    label: header.textContent ?? '',
-    ariaSort: header.getAttribute('aria-sort'),
+    label: control.getAttribute('aria-label') ?? '',
+    direction: control.getAttribute('data-direction'),
   }
 }
 
@@ -210,25 +221,25 @@ describe('channel performance all tab and sorting', () => {
     assert.ok(activeTab)
     assert.match(activeTab.textContent ?? '', /All/)
 
-    const headers = [...mounted.container.querySelectorAll('th')].map(
-      (header) => header.textContent ?? ''
+    assert.ok(
+      mounted.container.querySelector('button[aria-label="Sort by Supplier"]'),
+      'the All tab should offer a supplier sort control'
     )
-    assert.ok(headers.some((header) => header.includes('Supplier')))
 
     assert.equal(
       mounted.container.textContent?.includes('3 groups'),
       true,
       'the All tab should count the groups of every supplier'
     )
-    const defaultSort = sortedHeaderAttribute(mounted.container)
+    const defaultSort = activeSortControl(mounted.container)
     assert.match(defaultSort.label, /Success rate/)
-    assert.equal(defaultSort.ariaSort, 'descending')
-    assert.deepEqual(renderedColumn(mounted.container, 1), [
+    assert.equal(defaultSort.direction, 'descending')
+    assert.deepEqual(renderedGroups(mounted.container), [
       'Alpha',
       'Gamma',
       'Beta',
     ])
-    assert.deepEqual(renderedColumn(mounted.container, 0), [
+    assert.deepEqual(renderedSuppliers(mounted.container), [
       'Primary',
       'Secondary',
       'Primary',
@@ -237,28 +248,40 @@ describe('channel performance all tab and sorting', () => {
     await unmount(mounted)
   })
 
-  test('sorts the shared table by the clicked column in both directions', async () => {
+  test('labels each card with a health status derived from its success rate', async () => {
+    const mounted = await mount()
+
+    assert.deepEqual(renderedHealth(mounted.container), [
+      'Healthy',
+      'Warning',
+      'Poor',
+    ])
+
+    await unmount(mounted)
+  })
+
+  test('sorts the shared list by the clicked metric in both directions', async () => {
     const mounted = await mount()
 
     await clickSort(mounted.container, 'Requests')
-    assert.deepEqual(renderedColumn(mounted.container, 1), [
+    assert.deepEqual(renderedGroups(mounted.container), [
       'Beta',
       'Alpha',
       'Gamma',
     ])
-    const ascending = sortedHeaderAttribute(mounted.container)
+    const ascending = activeSortControl(mounted.container)
     assert.match(ascending.label, /Requests/)
-    assert.equal(ascending.ariaSort, 'ascending')
+    assert.equal(ascending.direction, 'ascending')
 
     await clickSort(mounted.container, 'Requests')
-    assert.deepEqual(renderedColumn(mounted.container, 1), [
+    assert.deepEqual(renderedGroups(mounted.container), [
       'Gamma',
       'Alpha',
       'Beta',
     ])
-    const descending = sortedHeaderAttribute(mounted.container)
+    const descending = activeSortControl(mounted.container)
     assert.match(descending.label, /Requests/)
-    assert.equal(descending.ariaSort, 'descending')
+    assert.equal(descending.direction, 'descending')
 
     await unmount(mounted)
   })
@@ -267,14 +290,14 @@ describe('channel performance all tab and sorting', () => {
     const mounted = await mount()
 
     await clickSort(mounted.container, 'Latency')
-    assert.deepEqual(renderedColumn(mounted.container, 1), [
+    assert.deepEqual(renderedGroups(mounted.container), [
       'Gamma',
       'Alpha',
       'Beta',
     ])
 
     await clickSort(mounted.container, 'Latency')
-    assert.deepEqual(renderedColumn(mounted.container, 1), [
+    assert.deepEqual(renderedGroups(mounted.container), [
       'Alpha',
       'Gamma',
       'Beta',
@@ -290,15 +313,13 @@ describe('channel performance all tab and sorting', () => {
     assert.ok(primaryTab)
     await act(async () => primaryTab.click())
 
-    const headers = [...mounted.container.querySelectorAll('th')].map(
-      (header) => header.textContent ?? ''
-    )
     assert.equal(
-      headers.some((header) => header.includes('Supplier')),
-      false
+      mounted.container.querySelector('button[aria-label="Sort by Supplier"]'),
+      null,
+      'the supplier sort control should disappear with the supplier column'
     )
     assert.equal(mounted.container.textContent?.includes('2 groups'), true)
-    assert.deepEqual(renderedColumn(mounted.container, 0), ['Alpha', 'Beta'])
+    assert.deepEqual(renderedGroups(mounted.container), ['Alpha', 'Beta'])
 
     await unmount(mounted)
   })

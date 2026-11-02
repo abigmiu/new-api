@@ -18,7 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useQuery } from '@tanstack/react-query'
 import dayjs from 'dayjs'
-import { RefreshCw } from 'lucide-react'
+import { Inbox, RefreshCw, TriangleAlert } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -34,7 +34,7 @@ import {
 import { cn } from '@/lib/utils'
 
 import { getChannelPerformance } from './api'
-import { PerformanceTable } from './components/performance-table'
+import { PerformanceList } from './components/performance-list'
 import {
   DEFAULT_CHANNEL_PERFORMANCE_SORT,
   sortPerformanceRows,
@@ -93,28 +93,30 @@ export function ChannelPerformance() {
   let content: ReactNode
   if (performanceQuery.isError) {
     content = (
-      <div className='text-destructive border py-12 text-center text-sm'>
-        {t('Failed to load channel performance')}
+      <div className='border-destructive/30 bg-destructive/5 text-destructive flex flex-col items-center gap-2 rounded-xl border border-dashed py-12 text-center text-sm'>
+        <TriangleAlert className='size-5' aria-hidden='true' />
+        <span>{t('Failed to load channel performance')}</span>
       </div>
     )
   } else if (performanceQuery.isLoading) {
     content = (
-      <div className='space-y-4'>
-        {[0, 1].map((key) => (
-          <Skeleton key={key} className='h-72 rounded-lg' />
+      <div className='space-y-2.5'>
+        {[0, 1, 2, 3].map((key) => (
+          <Skeleton key={key} className='h-28 rounded-xl' />
         ))}
       </div>
     )
   } else if (suppliers.length === 0 || (!showAll && !visibleSupplier)) {
     content = (
-      <div className='text-muted-foreground border py-12 text-center text-sm'>
-        {t('No enabled managed groups')}
+      <div className='text-muted-foreground bg-muted/20 flex flex-col items-center gap-2 rounded-xl border border-dashed py-12 text-center text-sm'>
+        <Inbox className='size-5' aria-hidden='true' />
+        <span>{t('No enabled managed groups')}</span>
       </div>
     )
   } else {
     content = (
       <section>
-        <div className='mb-2 flex items-baseline gap-2'>
+        <div className='mb-3 flex items-baseline gap-2'>
           <h2 className='text-base font-semibold'>
             {showAll
               ? t('All')
@@ -124,7 +126,7 @@ export function ChannelPerformance() {
             {t('{{count}} groups', { count: sortedRows.length })}
           </span>
         </div>
-        <PerformanceTable
+        <PerformanceList
           rows={sortedRows}
           showSupplier={showAll}
           sort={sort}
