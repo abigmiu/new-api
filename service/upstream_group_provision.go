@@ -172,6 +172,10 @@ func fetchManagedUpstreamModels(ctx context.Context, siteUrl string, key string)
 	if len(models) == 0 {
 		return nil, errors.New("managed upstream returned no models")
 	}
+	models = filterManagedUpstreamModels(models)
+	if len(models) == 0 {
+		return nil, errors.New("managed upstream returned no allowed models")
+	}
 	sort.Strings(models)
 	return models, nil
 }

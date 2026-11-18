@@ -11,6 +11,9 @@ import (
 
 	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/setting/billing_setting"
+	"github.com/QuantumNous/new-api/setting/ratio_setting"
+	"github.com/QuantumNous/new-api/setting/upstream_group_setting"
 	"gorm.io/gorm"
 )
 
@@ -203,4 +206,67 @@ func managedChannelModelDiff(current string, upstream []string) (string, []strin
 	sort.Strings(added)
 	sort.Strings(removed)
 	return strings.Join(merged, ","), added, removed, true
+}
+
+// filterManagedUpstreamModels keeps the models a managed upstream may mirror
+// onto its local channel, reading the live pricing and prefix settings.
+func filterManagedUpstreamModels(names []string) []string {
+	return filterManagedModels(
+		names,
+		upstream_group_setting.GetModelAllowPrefixes(),
+		ratio_setting.GetModelRatioCopy(),
+		ratio_setting.GetModelPriceCopy(),
+		billing_setting.GetBillingExprCopy(),
+		billing_setting.GetBillingModeCopy(),
+	)
+}
+
+// filterManagedModels applies the managed-channel model policy: a model is kept
+// only when it belongs to an allowed prefix family and the pricing tables can
+// bill it. Retired generations, image and video models fall outside the prefix
+// list, and an unpriced model would answer every request with "price not
+// configured", so neither is mirrored.
+func filterManagedModels(names []string, prefixes []string, ratios, prices map[string]float64, exprs, modes map[string]string) []string {
+	kept := make([]string, 0, len(names))
+	for _, name := range names {
+		if !managedModelPrefixAllowed(name, prefixes) {
+			continue
+		}
+		if !managedModelPriced(name, ratios, prices, exprs, modes) {
+			continue
+		}
+		kept = append(kept, name)
+	}
+	return kept
+}
+
+func managedModelPrefixAllowed(name string, prefixes []string) bool {
+	for _, prefix := range prefixes {
+		if prefix != "" && strings.HasPrefix(name, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+func managedModelPriced(name string, ratios, prices map[string]float64, exprs, modes map[string]string) bool {
+	if modes[name] == billing_setting.BillingModeTieredExpr {
+		if _, ok := exprs[name]; ok {
+			return true
+		}
+	}
+	if _, ok := prices[name]; ok {
+		return true
+	}
+	if _, ok := ratios[name]; ok {
+		return true
+	}
+	if strings.HasSuffix(name, ratio_setting.CompactModelSuffix) {
+		if _, ok := ratios[ratio_setting.CompactWildcardModelKey]; ok {
+			return true
+		}
+		_, ok := prices[ratio_setting.CompactWildcardModelKey]
+		return ok
+	}
+	return false
 }
