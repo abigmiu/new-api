@@ -13,6 +13,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/setting/upstream_group_setting"
 	"github.com/shopspring/decimal"
 )
 
@@ -191,7 +192,16 @@ func RunUpstreamGroupSync(parent context.Context) (UpstreamGroupSyncSummary, err
 	return summary, nil
 }
 
+// SendUpstreamGroupNotice pushes one Feishu text message for the given notices.
+//
+// It is the single outbound choke point of this module, so the page switch is
+// enforced here: every caller (price change, removed group, provisioning or key
+// failure, sync failure and recovery, model-list drift) is silenced together,
+// and the synchronization itself is never skipped, only the message.
 func SendUpstreamGroupNotice(ctx context.Context, notices []string) {
+	if len(notices) == 0 || !upstream_group_setting.GetNotifyChanges() {
+		return
+	}
 	webhook := strings.TrimSpace(common.GetEnvOrDefaultString("UPSTREAM_GROUP_FEISHU_WEBHOOK", ""))
 	if webhook == "" {
 		return

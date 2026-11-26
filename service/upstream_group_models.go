@@ -109,7 +109,7 @@ func syncManagedChannelModels(parent context.Context) (int, []string) {
 	if refreshed > 0 {
 		model.InitChannelCache()
 	}
-	return refreshed, managedChannelModelNotices(changes, upstream_group_setting.GetNotifyModelChanges())
+	return refreshed, managedChannelModelNotices(changes)
 }
 
 // managedChannelModelChange is one mirrored channel whose model list drifted
@@ -122,13 +122,10 @@ type managedChannelModelChange struct {
 }
 
 // managedChannelModelNotices renders the operator-facing notices for a refresh
-// pass. The mirrored channel is rewritten whether or not notices are wanted, so
-// `notify` only decides whether the operator hears about it: an upstream that
-// keeps flipping its model list would otherwise push a message every pass.
-func managedChannelModelNotices(changes []managedChannelModelChange, notify bool) []string {
-	if !notify {
-		return nil
-	}
+// pass. The mirrored channel is rewritten whether or not notices are wanted; the
+// delivery switch lives in SendUpstreamGroupNotice, the module's single outbound
+// choke point.
+func managedChannelModelNotices(changes []managedChannelModelChange) []string {
 	notices := make([]string, 0, len(changes))
 	for _, change := range changes {
 		addedText := strings.Join(change.added, ",")

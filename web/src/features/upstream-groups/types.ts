@@ -38,7 +38,7 @@ export type UpstreamGroup = {
 }
 
 export type UpstreamGroupSettings = {
-  notify_model_changes: boolean
+  notify_changes: boolean
 }
 
 export type ApiResponse<T = unknown> = {

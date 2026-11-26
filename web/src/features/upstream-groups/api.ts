@@ -34,11 +34,11 @@ export async function getUpstreamGroupSettings(): Promise<
   return response.data
 }
 
-export async function setUpstreamGroupNotifyModelChanges(
+export async function setUpstreamGroupNotifyChanges(
   enabled: boolean
 ): Promise<ApiResponse<UpstreamGroupSettings>> {
   const response = await api.put('/api/upstream-groups/settings', {
-    notify_model_changes: enabled,
+    notify_changes: enabled,
   })
   return response.data
 }

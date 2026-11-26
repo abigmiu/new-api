@@ -12,9 +12,10 @@ const ConfigName = "upstream_group_setting"
 // managed upstream may mirror onto a local channel.
 const ModelAllowPrefixesField = "model_allow_prefixes"
 
-// NotifyModelChangesField is the option field gating the notification pushed
-// when a mirrored channel's model list drifts from its upstream.
-const NotifyModelChangesField = "notify_model_changes"
+// NotifyChangesField is the option field gating every notification this module
+// pushes to the operator: price changes, removed groups, provisioning or key
+// failures, sync failure and recovery, and model-list drift.
+const NotifyChangesField = "notify_changes"
 
 // DefaultModelAllowPrefixes lists the current model families. A managed upstream
 // usually keeps advertising retired generations, image and video models long
@@ -34,16 +35,16 @@ var DefaultModelAllowPrefixes = []string{
 
 type UpstreamGroupSetting struct {
 	ModelAllowPrefixes []string `json:"model_allow_prefixes"`
-	// NotifyModelChanges only gates the push, never the synchronization: the
-	// mirrored channel keeps tracking its upstream either way. It defaults to
-	// off because an upstream that flaps its /v1/models list would otherwise
-	// notify on every refresh.
-	NotifyModelChanges bool `json:"notify_model_changes"`
+	// NotifyChanges only gates the push, never the synchronization: bindings,
+	// prices and mirrored model lists keep tracking their upstream either way.
+	// It defaults to off because an upstream that flaps its /v1/models listing
+	// would otherwise notify on every refresh pass.
+	NotifyChanges bool `json:"notify_changes"`
 }
 
 var upstreamGroupSetting = UpstreamGroupSetting{
 	ModelAllowPrefixes: DefaultModelAllowPrefixes,
-	NotifyModelChanges: false,
+	NotifyChanges:      false,
 }
 
 func init() {
@@ -56,8 +57,8 @@ func GetModelAllowPrefixes() []string {
 	return append([]string(nil), upstreamGroupSetting.ModelAllowPrefixes...)
 }
 
-// GetNotifyModelChanges reports whether model-list drift may be pushed to the
-// notification channel.
-func GetNotifyModelChanges() bool {
-	return upstreamGroupSetting.NotifyModelChanges
+// GetNotifyChanges reports whether upstream-group notifications may be pushed to
+// the operator's notification channel.
+func GetNotifyChanges() bool {
+	return upstreamGroupSetting.NotifyChanges
 }

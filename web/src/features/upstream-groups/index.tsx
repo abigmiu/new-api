@@ -39,7 +39,7 @@ import {
   getUpstreamGroupSettings,
   getUpstreamGroups,
   setUpstreamGroupEnabled,
-  setUpstreamGroupNotifyModelChanges,
+  setUpstreamGroupNotifyChanges,
   syncUpstreamGroups,
 } from './api'
 import type { UpstreamGroup } from './types'
@@ -87,7 +87,7 @@ export function UpstreamGroups() {
     queryFn: getUpstreamGroupSettings,
   })
   const notifyMutation = useMutation({
-    mutationFn: setUpstreamGroupNotifyModelChanges,
+    mutationFn: setUpstreamGroupNotifyChanges,
     onSuccess: async (result) => {
       if (!result.success) {
         toast.error(result.message || t('Failed to update upstream group'))
@@ -246,11 +246,11 @@ export function UpstreamGroups() {
           <label className='flex items-center gap-2 text-sm whitespace-nowrap'>
             <Switch
               size='sm'
-              checked={settingsQuery.data?.data?.notify_model_changes ?? false}
+              checked={settingsQuery.data?.data?.notify_changes ?? false}
               disabled={settingsQuery.isLoading || notifyMutation.isPending}
               onCheckedChange={(checked) => notifyMutation.mutate(checked)}
             />
-            {t('Notify model changes')}
+            {t('Notify changes')}
           </label>
           <Button
             size='sm'

@@ -116,36 +116,36 @@ func DisableUpstreamGroup(c *gin.Context) {
 // upstreamGroupSettingsView carries the page-level switches that are not a
 // property of any single binding.
 type upstreamGroupSettingsView struct {
-	NotifyModelChanges bool `json:"notify_model_changes"`
+	NotifyChanges bool `json:"notify_changes"`
 }
 
-// notifyModelChangesOptionKey is the persisted option backing the switch, so the
-// choice survives a restart and stays visible to the generic option system.
-func notifyModelChangesOptionKey() string {
-	return upstream_group_setting.ConfigName + "." + upstream_group_setting.NotifyModelChangesField
+// notifyChangesOptionKey is the persisted option backing the switch, so the choice
+// survives a restart and stays visible to the generic option system.
+func notifyChangesOptionKey() string {
+	return upstream_group_setting.ConfigName + "." + upstream_group_setting.NotifyChangesField
 }
 
 func GetUpstreamGroupSettings(c *gin.Context) {
-	common.ApiSuccess(c, upstreamGroupSettingsView{NotifyModelChanges: upstream_group_setting.GetNotifyModelChanges()})
+	common.ApiSuccess(c, upstreamGroupSettingsView{NotifyChanges: upstream_group_setting.GetNotifyChanges()})
 }
 
 func UpdateUpstreamGroupSettings(c *gin.Context) {
 	var req struct {
-		NotifyModelChanges *bool `json:"notify_model_changes"`
+		NotifyChanges *bool `json:"notify_changes"`
 	}
 	if err := common.DecodeJson(c.Request.Body, &req); err != nil {
 		common.ApiErrorMsg(c, "invalid request body")
 		return
 	}
-	if req.NotifyModelChanges == nil {
-		common.ApiErrorMsg(c, "notify_model_changes is required")
+	if req.NotifyChanges == nil {
+		common.ApiErrorMsg(c, "notify_changes is required")
 		return
 	}
-	if err := model.UpdateOption(notifyModelChangesOptionKey(), strconv.FormatBool(*req.NotifyModelChanges)); err != nil {
+	if err := model.UpdateOption(notifyChangesOptionKey(), strconv.FormatBool(*req.NotifyChanges)); err != nil {
 		common.ApiError(c, err)
 		return
 	}
-	common.ApiSuccess(c, upstreamGroupSettingsView{NotifyModelChanges: upstream_group_setting.GetNotifyModelChanges()})
+	common.ApiSuccess(c, upstreamGroupSettingsView{NotifyChanges: upstream_group_setting.GetNotifyChanges()})
 }
 
 func ListUpstreamGroupEvents(c *gin.Context) {
