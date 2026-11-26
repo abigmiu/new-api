@@ -545,6 +545,8 @@ Redis 不可用时数据库仍是真相；同步节点立即更新本机快照�
 
 通知事件：价格变化、远端分组消失、provisioning 或供应商 Key 创建失败、同步由正常转失败及恢复。
 
+镜像渠道的模型列表漂移（`models updated`）默认**不推送**：模型列表每 5 分钟重读一次上游 `/v1/models`，上游一旦反复增删同一批模型就会每轮推一条。是否推送由「上游分组」页面的「模型变更通知」开关（选项 `upstream_group_setting.notify_model_changes`）决定；开关只影响通知，渠道模型列表和 abilities 照常同步。
+
 价格变化通知包含供应商、分组、旧/新原价、旧/新售价、旧/新版本、受影响 Key 数和发现时间。文案必须说明“旧价格版本 Key 中该分组不可路由”，不能写成“全局渠道已禁用”。
 
 - 同轮按供应商合并；
@@ -559,6 +561,8 @@ Redis 不可用时数据库仍是真相；同步节点立即更新本机快照�
 | 方法 | 路径 | 用途 |
 | --- | --- | --- |
 | `GET` | `/api/upstream-groups` | 查询分组、价格版本和全局状态 |
+| `GET` | `/api/upstream-groups/settings` | 查询页面级开关（模型变更通知） |
+| `PUT` | `/api/upstream-groups/settings` | 修改页面级开关 |
 | `POST` | `/api/upstream-groups/sync` | 手动同步 |
 | `POST` | `/api/upstream-groups/:id/enable` | 准备 Key、渠道和 abilities 并全局接入 |
 | `POST` | `/api/upstream-groups/:id/disable` | 管理员全局禁用 |

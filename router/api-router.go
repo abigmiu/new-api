@@ -262,6 +262,8 @@ func SetApiRouter(router *gin.Engine) {
 		upstreamGroupRoute.Use(middleware.RootAuth())
 		{
 			upstreamGroupRoute.GET("", controller.ListUpstreamGroups)
+			upstreamGroupRoute.GET("/settings", controller.GetUpstreamGroupSettings)
+			upstreamGroupRoute.PUT("/settings", middleware.CriticalRateLimit(), controller.UpdateUpstreamGroupSettings)
 			upstreamGroupRoute.POST("/sync", middleware.CriticalRateLimit(), controller.SyncUpstreamGroups)
 			upstreamGroupRoute.POST("/:id/enable", middleware.CriticalRateLimit(), controller.EnableUpstreamGroup)
 			upstreamGroupRoute.POST("/:id/disable", middleware.CriticalRateLimit(), controller.DisableUpstreamGroup)

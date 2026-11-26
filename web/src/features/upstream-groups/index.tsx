@@ -31,12 +31,15 @@ import { SectionPageLayout } from '@/components/layout'
 import { StatusBadge } from '@/components/status-badge'
 import { TruncatedText } from '@/components/truncated-text'
 import { Button } from '@/components/ui/button'
+import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { formatTimestampToDate } from '@/lib/format'
 
 import {
+  getUpstreamGroupSettings,
   getUpstreamGroups,
   setUpstreamGroupEnabled,
+  setUpstreamGroupNotifyModelChanges,
   syncUpstreamGroups,
 } from './api'
 import type { UpstreamGroup } from './types'
@@ -78,6 +81,22 @@ export function UpstreamGroups() {
     queryKey: ['upstream-groups'],
     queryFn: getUpstreamGroups,
     refetchInterval: 60_000,
+  })
+  const settingsQuery = useQuery({
+    queryKey: ['upstream-groups', 'settings'],
+    queryFn: getUpstreamGroupSettings,
+  })
+  const notifyMutation = useMutation({
+    mutationFn: setUpstreamGroupNotifyModelChanges,
+    onSuccess: async (result) => {
+      if (!result.success) {
+        toast.error(result.message || t('Failed to update upstream group'))
+        return
+      }
+      await queryClient.invalidateQueries({
+        queryKey: ['upstream-groups', 'settings'],
+      })
+    },
   })
   const syncMutation = useMutation({
     mutationFn: syncUpstreamGroups,
@@ -224,6 +243,15 @@ export function UpstreamGroups() {
           {t('Upstream groups')}
         </SectionPageLayout.Title>
         <SectionPageLayout.Actions>
+          <label className='flex items-center gap-2 text-sm whitespace-nowrap'>
+            <Switch
+              size='sm'
+              checked={settingsQuery.data?.data?.notify_model_changes ?? false}
+              disabled={settingsQuery.isLoading || notifyMutation.isPending}
+              onCheckedChange={(checked) => notifyMutation.mutate(checked)}
+            />
+            {t('Notify model changes')}
+          </label>
           <Button
             size='sm'
             onClick={() => syncMutation.mutate()}

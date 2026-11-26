@@ -152,3 +152,37 @@ func TestFilterManagedModels(t *testing.T) {
 		require.Empty(t, filterManagedModels([]string{"gpt-6-astra"}, nil, ratios, prices, exprs, modes))
 	})
 }
+
+// TestManagedChannelModelNotices protects the switch that decides whether model
+// drift reaches the notification channel: the mirrored channel is rewritten
+// either way, so the gate must only drop the message, never the state.
+func TestManagedChannelModelNotices(t *testing.T) {
+	changes := []managedChannelModelChange{
+		{
+			channelName: "1208",
+			groupName:   "不降智 Pro",
+			added:       []string{"gpt-6.2-astra", "gpt-6.2-sol"},
+		},
+		{
+			channelName: "聪明 / 稳定分组",
+			groupName:   "原生账号",
+			removed:     []string{"gpt-6.2-sol"},
+		},
+	}
+
+	t.Run("disabled switch drops every notice", func(t *testing.T) {
+		require.Empty(t, managedChannelModelNotices(changes, false))
+	})
+
+	t.Run("enabled switch reports additions and removals", func(t *testing.T) {
+		got := managedChannelModelNotices(changes, true)
+		require.Equal(t, []string{
+			"1208 / 不降智 Pro: models updated (added gpt-6.2-astra,gpt-6.2-sol, removed -)",
+			"聪明 / 稳定分组 / 原生账号: models updated (added -, removed gpt-6.2-sol)",
+		}, got)
+	})
+
+	t.Run("no drift means no notice even when enabled", func(t *testing.T) {
+		require.Empty(t, managedChannelModelNotices(nil, true))
+	})
+}

@@ -12,6 +12,10 @@ const ConfigName = "upstream_group_setting"
 // managed upstream may mirror onto a local channel.
 const ModelAllowPrefixesField = "model_allow_prefixes"
 
+// NotifyModelChangesField is the option field gating the notification pushed
+// when a mirrored channel's model list drifts from its upstream.
+const NotifyModelChangesField = "notify_model_changes"
+
 // DefaultModelAllowPrefixes lists the current model families. A managed upstream
 // usually keeps advertising retired generations, image and video models long
 // after they stopped being sold here; those fall outside these prefixes and stay
@@ -30,10 +34,16 @@ var DefaultModelAllowPrefixes = []string{
 
 type UpstreamGroupSetting struct {
 	ModelAllowPrefixes []string `json:"model_allow_prefixes"`
+	// NotifyModelChanges only gates the push, never the synchronization: the
+	// mirrored channel keeps tracking its upstream either way. It defaults to
+	// off because an upstream that flaps its /v1/models list would otherwise
+	// notify on every refresh.
+	NotifyModelChanges bool `json:"notify_model_changes"`
 }
 
 var upstreamGroupSetting = UpstreamGroupSetting{
 	ModelAllowPrefixes: DefaultModelAllowPrefixes,
+	NotifyModelChanges: false,
 }
 
 func init() {
@@ -44,4 +54,10 @@ func init() {
 // setting through the returned slice.
 func GetModelAllowPrefixes() []string {
 	return append([]string(nil), upstreamGroupSetting.ModelAllowPrefixes...)
+}
+
+// GetNotifyModelChanges reports whether model-list drift may be pushed to the
+// notification channel.
+func GetNotifyModelChanges() bool {
+	return upstreamGroupSetting.NotifyModelChanges
 }

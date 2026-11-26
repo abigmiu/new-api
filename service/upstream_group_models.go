@@ -96,24 +96,53 @@ func syncManagedChannelModels(parent context.Context) (int, []string) {
 	close(outcomes)
 
 	refreshed := 0
-	notices := make([]string, 0)
+	changes := make([]managedChannelModelChange, 0, len(due))
 	for outcome := range outcomes {
 		refreshed++
-		addedText := strings.Join(outcome.added, ",")
-		if addedText == "" {
-			addedText = "-"
-		}
-		removedText := strings.Join(outcome.removed, ",")
-		if removedText == "" {
-			removedText = "-"
-		}
-		notices = append(notices, fmt.Sprintf("%s / %s: models updated (added %s, removed %s)",
-			outcome.binding.UpstreamChannelName, outcome.binding.RemoteGroupName, addedText, removedText))
+		changes = append(changes, managedChannelModelChange{
+			channelName: outcome.binding.UpstreamChannelName,
+			groupName:   outcome.binding.RemoteGroupName,
+			added:       outcome.added,
+			removed:     outcome.removed,
+		})
 	}
 	if refreshed > 0 {
 		model.InitChannelCache()
 	}
-	return refreshed, notices
+	return refreshed, managedChannelModelNotices(changes, upstream_group_setting.GetNotifyModelChanges())
+}
+
+// managedChannelModelChange is one mirrored channel whose model list drifted
+// from its upstream during a refresh pass.
+type managedChannelModelChange struct {
+	channelName string
+	groupName   string
+	added       []string
+	removed     []string
+}
+
+// managedChannelModelNotices renders the operator-facing notices for a refresh
+// pass. The mirrored channel is rewritten whether or not notices are wanted, so
+// `notify` only decides whether the operator hears about it: an upstream that
+// keeps flipping its model list would otherwise push a message every pass.
+func managedChannelModelNotices(changes []managedChannelModelChange, notify bool) []string {
+	if !notify {
+		return nil
+	}
+	notices := make([]string, 0, len(changes))
+	for _, change := range changes {
+		addedText := strings.Join(change.added, ",")
+		if addedText == "" {
+			addedText = "-"
+		}
+		removedText := strings.Join(change.removed, ",")
+		if removedText == "" {
+			removedText = "-"
+		}
+		notices = append(notices, fmt.Sprintf("%s / %s: models updated (added %s, removed %s)",
+			change.channelName, change.groupName, addedText, removedText))
+	}
+	return notices
 }
 
 // refreshManagedChannelModels re-reads one binding's upstream model list and

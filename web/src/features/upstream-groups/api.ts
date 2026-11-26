@@ -18,12 +18,28 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { api } from '@/lib/api'
 
-import type { ApiResponse, UpstreamGroup } from './types'
+import type { ApiResponse, UpstreamGroup, UpstreamGroupSettings } from './types'
 
 export async function getUpstreamGroups(): Promise<
   ApiResponse<UpstreamGroup[]>
 > {
   const response = await api.get('/api/upstream-groups')
+  return response.data
+}
+
+export async function getUpstreamGroupSettings(): Promise<
+  ApiResponse<UpstreamGroupSettings>
+> {
+  const response = await api.get('/api/upstream-groups/settings')
+  return response.data
+}
+
+export async function setUpstreamGroupNotifyModelChanges(
+  enabled: boolean
+): Promise<ApiResponse<UpstreamGroupSettings>> {
+  const response = await api.put('/api/upstream-groups/settings', {
+    notify_model_changes: enabled,
+  })
   return response.data
 }
 

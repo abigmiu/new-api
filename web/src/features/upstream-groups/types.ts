@@ -37,6 +37,10 @@ export type UpstreamGroup = {
   last_synced_at: number
 }
 
+export type UpstreamGroupSettings = {
+  notify_model_changes: boolean
+}
+
 export type ApiResponse<T = unknown> = {
   success: boolean
   message?: string
